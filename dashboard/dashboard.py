@@ -20,7 +20,7 @@ def load_data():
     day = pd.read_csv(DATA_DIR / "day_clean.csv", parse_dates=["date"])
     hour = pd.read_csv(DATA_DIR / "hour_clean.csv", parse_dates=["date"])
     for df in (day, hour):
-        df["day_type"] = df["workingday"].map({"Yes": "Working day", "No": "Weekend / holiday"})
+        df["day_type"] = df["workingday"].map({"Yes": "Weekdays", "No": "Weekend / holiday"})
     return day, hour
 
 
@@ -42,8 +42,9 @@ with st.sidebar:
     seasons = st.multiselect("Season", SEASON_ORDER, default=SEASON_ORDER)
     weathers = st.multiselect("Weather", sorted(day["weather"].unique()),
                               default=sorted(day["weather"].unique()))
-    day_types = st.multiselect("Day type", ["Working day", "Weekend / holiday"],
-                               default=["Working day", "Weekend / holiday"])
+    day_types = st.multiselect("Day type", ["Weekdays", "Weekend / holiday"],
+                               default=["Weekdays", "Weekend / holiday"])
+    st.caption("Data source: [Bike Sharing Dataset](https://www.kaggle.com/datasets/lakshmi25npathi/bike-sharing-dataset)")
 
 def apply(df):
     return df[df["date"].between(start, end) & df["season"].isin(seasons)
@@ -142,18 +143,18 @@ with tab_env:
 with tab_time:
     by_hour = hour.groupby(["hour", "day_type"], as_index=False)["total_user_count"].mean()
     fig = px.line(by_hour, x="hour", y="total_user_count", color="day_type", markers=True,
-                  color_discrete_map={"Working day": BLUE, "Weekend / holiday": GREY},
+                  color_discrete_map={"Weekdays": BLUE, "Weekend / holiday": GREY},
                   labels={"total_user_count": "Avg rentals / hour", "hour": "Hour of day",
                           "day_type": ""},
-                  title="Average rentals by hour: working days vs weekends/holidays")
+                  title="Average rentals by hour: weekdays vs weekends/holidays")
     fig.update_xaxes(dtick=1)
     st.plotly_chart(fig, width="stretch")
 
-    workday = hour[hour["day_type"] == "Working day"].groupby("hour")["total_user_count"].mean()
-    weekend = hour[hour["day_type"] != "Working day"].groupby("hour")["total_user_count"].mean()
+    workday = hour[hour["day_type"] == "Weekdays"].groupby("hour")["total_user_count"].mean()
+    weekend = hour[hour["day_type"] != "Weekdays"].groupby("hour")["total_user_count"].mean()
     msg = "**Takeaway:** "
     if not workday.empty:
-        msg += (f"working days show commuter spikes at **{workday[workday.index < 12].idxmax()}:00** "
+        msg += (f"weekdays show commuter spikes at **{workday[workday.index < 12].idxmax()}:00** "
                 f"and **{workday[workday.index >= 12].idxmax()}:00**; ")
     if not weekend.empty:
         msg += f"weekends/holidays peak midday around **{weekend.idxmax()}:00**."
@@ -163,7 +164,7 @@ with tab_time:
 with tab_reco:
     st.subheader("What the data suggests")
     st.markdown(
-        "- **Rebalance Bikes by Time of Day:** On working days, stock commuter hubs before 8 AM and 5 PM. On weekends, move bikes toward leisure areas for the midday peak.\n"
+        "- **Rebalance Bikes by Time of Day:** On weekdays, stock commuter hubs before 8 AM and 5 PM. On weekends, move bikes toward leisure areas for the midday peak.\n"
         "- **Weekend Promotions:** To increase Bike Share usage on weekends, consider offering special promotions such as weekend discounts or morning-specific promotions. These initiatives could help increase rental activity during the morning, similar to weekday patterns, while also encouraging a healthy lifestyle through morning cycling. \n"
         "- **Plan Around Season and Weather:** Schedule maintenance and fleet reductions in spring, and run campaigns in summer and winter. Consider a rain-day discount or weather alert, since rainy days lose about 63% of demand.\n"
     )
